@@ -1,6 +1,6 @@
 import landing from "../assets/landing.png";
 
-function Landing() {
+function Landing({ onOpenAuth}) {
   return (
     <>
       <section id="landing">
@@ -20,7 +20,7 @@ function Landing() {
                   <br className="remove--tablet" />
                   and even people who don't like to read.
                 </div>
-                <button className="btn home__cta--btn">Login</button>
+                <button className="btn home__cta--btn" onClick={onOpenAuth}>Login</button>
               </div>
               <figure className="landing__image--mask">
                 <img src={landing} alt="Summarist landing illustration" />
