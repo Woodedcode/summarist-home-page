@@ -8,15 +8,19 @@ import AuthModal from "./components/AuthModal";
 import {useState, useEffect} from 'react'
 import { auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
+import { Routes, Route, Navigate } from "react-router";
+import ForYou from "./pages/ForYou"
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user,setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
-      console.log("Firebase user:", firebaseUser);
+      setAuthLoading(false);
+      console.log("Firebase finished checking");
     });
     return () => unsubscribe();
   }, []);
@@ -37,12 +41,29 @@ function App() {
           onLogout={handleLogout}
         />
         {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)}/>}
-          <Landing onOpenAuth={() => setIsAuthOpen(true)}/>
-          <Features />
-          <Reviews />
-          <Numbers />
-          <Footer />
-    </>
+        <Routes>
+          <Route path="/" element={
+            <>
+              <Landing onOpenAuth={() => setIsAuthOpen(true)} />
+              <Features />
+              <Reviews />
+              <Numbers />
+              <Footer />
+            </>
+          }
+          />
+          <Route path="/for-you" element={
+            authLoading ? (
+              <p>Checking authentication...</p>
+            ) : user ? (
+              <ForYou />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
+          />
+        </Routes>
+      </>
   );
 }
 

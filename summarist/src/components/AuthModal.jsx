@@ -4,11 +4,13 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
+import { useNavigate } from "react-router";
 
 function AuthModal({ onClose }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
+  const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -26,6 +28,7 @@ function AuthModal({ onClose }) {
       }
 
       onClose();
+      navigate("/for-you");
     } catch (error) {
       console.error(error);
       alert("Authentication failed. Please try again.");
