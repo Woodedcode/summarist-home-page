@@ -1,9 +1,15 @@
-import { useParams } from "react-router";
+import { useParams, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 
 function BookDetails() {
   const { id } = useParams();
   const [book, setBook] = useState(null);
+
+  const navigate = useNavigate();
+
+  function handleReadListen() {
+    navigate(`/player/${id}`);
+  }
 
   useEffect(() => {
     fetch(`https://us-central1-summaristt.cloudfunctions.net/getBook?id=${id}`)
@@ -26,16 +32,23 @@ function BookDetails() {
             Rating: {book.averageRating} /5 ({book.totalRating} ratings)
           </p>
           <p>Format: {book.type}</p>
-          {book.subscriptionRequired && (
-            <span>Premium</span>
-          )}
+          {book.subscriptionRequired && <span>Premium</span>}
           <p>{book.author}</p>
           <img
-          src={book.imageLink}
-          alt={book.title}
-          className="book-details__image"
+            src={book.imageLink}
+            alt={book.title}
+            className="book-details__image"
           />
           <p>{book.bookDescription}</p>
+          <div className="book-details__actions">
+            <button type="button" onClick={handleReadListen}>
+              Read
+            </button>
+
+            <button type="button" onClick={handleReadListen}>
+              Listen
+            </button>
+          </div>
         </div>
       ) : (
         <p>Loading book...</p>

@@ -1,11 +1,21 @@
 import { useParams } from "react-router";
 import { useEffect, useState, useRef } from "react";
 
+function formatTime(seconds) {
+  const totalSeconds = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
+
+  return `${minutes}:${remainingSeconds}`;
+}
+
 function Player() {
   const { id } = useParams();
   const [book, setBook] = useState(null);
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   function togglePlayPause() {
     const audio = audioRef.current;
@@ -53,30 +63,66 @@ function Player() {
     <main>
       {book ? (
         <>
-        <h2>{book.title}</h2>
-        <p style={{whiteSpace: "pre-line"}}>{book.summary}</p>
+          <h2>{book.title}</h2>
+          <p style={{ whiteSpace: "pre-line" }}>{book.summary}</p>
           {book.audioLink && (
-            <div>
+            <div className="player__controls">
               <audio
                 ref={audioRef}
-                controls
                 src={book.audioLink}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onEnded={() => setIsPlaying(false)}
+                onTimeUpdate={(event) => {
+                  const audio = event.currentTarget;
+
+                  setCurrentTime(audio.currentTime);
+
+                  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                    setDuration(audio.duration);
+                  }
+                }}
+                onLoadedMetadata={() => setDuration(audioRef.current.duration)}
+                onDurationChange={(event) => {
+                  const length = event.currentTarget.duration;
+                  if (Number.isFinite(length)) {
+                    setDuration(length);
+                  }
+                }}
               />
 
-              <button type="button" onClick={skipBackward}>
-                -10s
-              </button>
+              <div className="player__buttons">
+                <button type="button" onClick={skipBackward}>
+                  -10s
+                </button>
 
-              <button type="button" onClick={togglePlayPause}>
-                {isPlaying ? "Pause" : "Play"}
-              </button>
+                <button type="button" onClick={togglePlayPause}>
+                  {isPlaying ? "Pause" : "Play"}
+                </button>
 
-              <button type="button" onClick={skipForward}>
-                +10s
-              </button>
+                <button type="button" onClick={skipForward}>
+                  +10s
+                </button>
+              </div>
+
+              <input
+                className="player__progress"
+                type="range"
+                min="0"
+                max={duration || 0}
+                value={currentTime}
+                step="1"
+                aria-label="Audio playback position"
+                onChange={(event) => {
+                  const newTime = Number(event.target.value);
+                  audioRef.current.currentTime = newTime;
+                  setCurrentTime(newTime);
+                }}
+              />
+              <div className="player__time">
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(duration)}</span>
+              </div>
             </div>
           )}
         </>
