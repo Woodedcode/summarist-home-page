@@ -565,6 +565,42 @@ button:disabled {
   cursor: pointer;
 }
 
+/* BOOK CARDS */
+
+.books-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.book-card {
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.book-card__image {
+  display: block;
+  width: 150px;
+  height: 225px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin: 0 auto 16px
+
+}
+
+.book-card h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.book-card p {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
 @media (max-width: 768px) {
   .landing__content {
     display: flex;
