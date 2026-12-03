@@ -5,15 +5,17 @@ import Reviews from "./components/Reviews";
 import Numbers from "./components/Numbers";
 import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
-import {useState, useEffect} from 'react'
+import { useState, useEffect } from "react";
 import { auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { Routes, Route, Navigate } from "react-router";
-import ForYou from "./pages/ForYou"
+import ForYou from "./pages/ForYou";
+import BookDetails from "./pages/BookDetails";
+import Player from "./pages/Player";
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [user,setUser] = useState(null);
+  const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
@@ -27,22 +29,28 @@ function App() {
 
   async function handleLogout() {
     try {
-      await signOut(auth);  
+      await signOut(auth);
     } catch (error) {
-      console.error("Logout failed:", error)
+      console.error("Logout failed:", error);
     }
   }
 
   return (
     <>
-        <Navbar 
-          user={user}
-          onOpenAuth={() => setIsAuthOpen(true)}
-          onLogout={handleLogout}
-        />
-        {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)}/>}
-        <Routes>
-          <Route path="/" element={
+      <Navbar
+        user={user}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onLogout={handleLogout}
+      />
+      {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
+      <Routes>
+        <Route path="/book/:id" element={<BookDetails />} />
+
+        <Route path="/player/:id" element={<Player />} />
+
+        <Route
+          path="/"
+          element={
             <>
               <Landing onOpenAuth={() => setIsAuthOpen(true)} />
               <Features />
@@ -51,8 +59,11 @@ function App() {
               <Footer />
             </>
           }
-          />
-          <Route path="/for-you" element={
+        />
+
+        <Route
+          path="/for-you"
+          element={
             authLoading ? (
               <p>Checking authentication...</p>
             ) : user ? (
@@ -60,10 +71,10 @@ function App() {
             ) : (
               <Navigate to="/" replace />
             )
-          } 
-          />
-        </Routes>
-      </>
+          }
+        />
+      </Routes>
+    </>
   );
 }
 

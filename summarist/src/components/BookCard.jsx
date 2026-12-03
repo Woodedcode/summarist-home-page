@@ -1,14 +1,17 @@
-function BookCard({title, author, description, image}) {
+import { Link } from "react-router";
 
+function BookCard({ id, title, author, description, image }) {
+  return (
+    <article className="book-card">
+      <Link to={`/book/${id}`}>
+        <img src={image} alt={title} className="book-card__image" />
+        <h3>{title}</h3>
+      </Link>
 
-    return (
-        <article className="book-card">
-            <img src={image} alt={title} className="book-card__image"/>
-            <h3>{title}</h3>
-            <p>{author}</p>
-            <p>{description}</p>
-        </article>
-    )
+      <p>{author}</p>
+      <p>{description}</p>
+    </article>
+  );
 }
 
 export default BookCard;
