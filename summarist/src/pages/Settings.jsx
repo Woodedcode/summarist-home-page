@@ -17,7 +17,7 @@ function Settings({user, subscriptionStatus, onOpenAuth}) {
                     ) : (
                         <div>
                             <h2>Your Account</h2>
-                            <p>Email: {user.email}</p>
+                            <p>Email: {user.isAnonymous ? "Guest Account" : user.email}</p>
 
                             <h2>Subscription</h2>
                             <p>

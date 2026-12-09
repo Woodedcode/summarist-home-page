@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { auth } from "../firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously
 } from "firebase/auth";
 import { useNavigate } from "react-router";
+import { auth } from "../firebase";
 
 function AuthModal({ onClose }) {
   const [email, setEmail] = useState("");
@@ -34,6 +35,16 @@ function AuthModal({ onClose }) {
       alert("Authentication failed. Please try again.");
     }
   }
+
+  async function handleGuestLogin() {
+  try {
+    await signInAnonymously(auth);
+    onClose();
+  } catch (error) {
+    console.error("Guest login failed:", error);
+  }
+}
+
 
   return (
     <div className="auth__overlay">
@@ -67,6 +78,9 @@ function AuthModal({ onClose }) {
             {isSignUp ? "Sign up" : "Log in"}
           </button>
         </form>
+        <button type="button" onClick={handleGuestLogin} className="auth-modal__guest">
+          Continue as guest
+        </button>
         <p className="auth__switch">
           {isSignUp ? "Already have an account?" : "Don't have an account?"}
 

@@ -526,19 +526,19 @@ button:disabled {
   z-index: 1000;
 }
 
-.auth__form{
+.auth__form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.auth__input{
+.auth__input {
   width: 100%;
   padding: 12px;
   border-radius: 12px;
 }
 
-.auth__submit{
+.auth__submit {
   width: 100%;
   background-color: #20ba68;
   color: black;
@@ -550,7 +550,7 @@ button:disabled {
   cursor: pointer;
 }
 
-.auth__switch{
+.auth__switch {
   text-align: center;
   margin: 10px;
 }
@@ -563,6 +563,25 @@ button:disabled {
   border: none;
   font-size: 24px;
   cursor: pointer;
+}
+
+.auth-modal__guest {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  margin-top: 12px;
+  background-color: white;
+  color: #20ba68;
+  border: 2px solid #20ba68;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.auth-modal__guest:hover {
+  background-color: #e8f8ef;
 }
 
 /* BOOK CARDS */
@@ -587,8 +606,7 @@ button:disabled {
   height: 225px;
   object-fit: contain;
   border-radius: 8px;
-  margin: 0 auto 16px
-
+  margin: 0 auto 16px;
 }
 
 /* BOOK DETAILS */
@@ -738,6 +756,41 @@ PLAN
   background-color: #179b54;
 }
 
+/* FAQ SECTION */
+
+.choose-plan__faq {
+  margin-top: 64px;
+}
+
+.choose-plan__faq h2 {
+  margin-bottom: 24px;
+  font-size: 24px;
+}
+
+.choose-plan__faq-item {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.choose-plan__faq-item button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 20px 0;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choose-plan__faq-item p {
+  padding-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 /* 
 SETTINGS
 */
@@ -856,6 +909,39 @@ SEARCH
   }
 }
 
+/* BOOK CARD SKELETON */
+
+.book-card-skeleton {
+  width: 180px;
+  min-width: 180px;
+}
+
+.book-card-skeleton__image {
+  width: 100%;
+  height: 240px;
+  background-color: #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  animation: skeleton-pulse 1.2s infinite alternate;
+}
+
+.book-card-skeleton__title {
+  width: 80%;
+  height: 16px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  animation: skeleton-pulse 1.2s infinite alternate;
+}
+
+.book-card-skeleton__author {
+  width: 55%;
+  height: 12px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  animation: skeleton-pulse 1.2s infinite alternate;
+}
+
 @media (max-width: 768px) {
   .landing__content {
     display: flex;
@@ -955,6 +1041,4 @@ SEARCH
   .nav__list--mobile {
     display: none;
   }
-
-  
 }
