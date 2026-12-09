@@ -12,6 +12,7 @@ import { Routes, Route, Navigate } from "react-router";
 import ForYou from "./pages/ForYou";
 import BookDetails from "./pages/BookDetails";
 import Player from "./pages/Player";
+import ChoosePlan from "./pages/ChoosePlan"
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -44,9 +45,25 @@ function App() {
       />
       {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
       <Routes>
-        <Route path="/book/:id" element={<BookDetails />} />
+      <Route path="/choose-plan" element={<ChoosePlan />} />
+        <Route
+          path="/book/:id"
+          element={
+            <BookDetails user={user} onOpenAuth={() => setIsAuthOpen(true)} />
+          }
+        />
 
-        <Route path="/player/:id" element={<Player />} />
+        <Route 
+        path="/player/:id" 
+        element={
+        authLoading ? (
+          <p>Checking authentication...</p>
+          ) :  user ? (
+            <Player />
+          ) : (
+            <Navigate to="/" replace />
+          )} 
+          />
 
         <Route
           path="/"

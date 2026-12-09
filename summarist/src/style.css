@@ -618,6 +618,23 @@ button:disabled {
   line-height: 1.5;
 }
 
+.book-details__actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.book-details__actions button {
+  padding: 12px 32px;
+  background-color: #20ba68;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* PLAYER STYLING */
 
 .player__time {
@@ -663,6 +680,62 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
+}
+
+/* 
+
+CHOOSE
+PLAN
+
+*/
+.choose-plan {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.choose-plan__options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.choose-plan__option {
+  padding: 32px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: white;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.choose-plan__option.is-selected {
+  border-color: #20ba68;
+  background-color: #f0fdf4;
+}
+
+.choose-plan__option:hover {
+  border-color: #20ba68;
+}
+
+.choose-plan__continue {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  padding: 16px;
+  background-color: #20ba68;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choose-plan__continue:hover {
+  background-color: #179b54;
 }
 
 @media (max-width: 768px) {
@@ -754,10 +827,16 @@ button:disabled {
   .remove--tablet {
     display: none;
   }
+
+  .choose-plan__options {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 576px) {
   .nav__list--mobile {
     display: none;
   }
+
+  
 }

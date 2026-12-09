@@ -1,13 +1,23 @@
 import { useParams, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 
-function BookDetails() {
+function BookDetails(user, onOpenAuth) {
   const { id } = useParams();
   const [book, setBook] = useState(null);
 
   const navigate = useNavigate();
 
   function handleReadListen() {
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    if (book?.subscriptionRequired && !isPremiumUser) {
+      navigate("/choose-plan");
+      return
+    }
+
+
     navigate(`/player/${id}`);
   }
 
