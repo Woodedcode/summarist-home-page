@@ -17,6 +17,11 @@ function Navbar({ user, onOpenAuth, onLogout }) {
             <Link to="/for-you">For You</Link>
           </li>
           )}
+          {user && (
+            <li className="nav__list">
+              <Link to="/settings">Settings</Link>
+            </li>
+          )}
             <li className="nav__list nav__list--login">
               <button type="button" onClick={user ? onLogout : onOpenAuth}>
                 {user ? "Logout" : "Login"}

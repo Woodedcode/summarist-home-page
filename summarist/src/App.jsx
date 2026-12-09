@@ -1,3 +1,8 @@
+import { useState, useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "./firebase";
 import Navbar from "./components/Navbar";
 import Landing from "./components/Landing";
 import Features from "./components/Features";
@@ -5,22 +10,27 @@ import Reviews from "./components/Reviews";
 import Numbers from "./components/Numbers";
 import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
-import { useState, useEffect } from "react";
-import { auth } from "./firebase";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { Routes, Route, Navigate } from "react-router";
+import Sidebar from "./components/Sidebar";
 import ForYou from "./pages/ForYou";
 import BookDetails from "./pages/BookDetails";
 import Player from "./pages/Player";
-import ChoosePlan from "./pages/ChoosePlan"
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "./firebase";
+import ChoosePlan from "./pages/ChoosePlan";
+import Settings from "./pages/Settings";
+import Search from "./pages/Search";
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [subscriptionStatus, setSubscriptionStatus] = useState("loading");
+  const location = useLocation();
+
+  const showSidebar =
+    location.pathname === "/for-you" ||
+    location.pathname === "/settings" ||
+    location.pathname === "/search" ||
+    location.pathname.startsWith("/book/") ||
+    location.pathname.startsWith("/player/");
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -28,6 +38,7 @@ function App() {
       setAuthLoading(false);
       console.log("Firebase finished checking");
     });
+
     return () => unsubscribe();
   }, []);
 
@@ -36,7 +47,7 @@ function App() {
 
     if (!user) {
       setSubscriptionStatus("signed-out");
-      return
+      return;
     }
 
     let cancelled = false;
@@ -51,7 +62,8 @@ function App() {
         if (!cancelled) {
           setSubscriptionStatus(
             snapshot.exists()
-            ? snapshot.data().subscriptionStatus ?? "free" : "free"
+              ? snapshot.data().subscriptionStatus ?? "free"
+              : "free"
           );
         }
       } catch (error) {
@@ -65,9 +77,9 @@ function App() {
 
     loadSubscription();
 
-    return() => {
+    return () => {
       cancelled = true;
-    }
+    };
   }, [user, authLoading]);
 
   async function handleLogout() {
@@ -78,6 +90,10 @@ function App() {
     }
   }
 
+  <div className={showSidebar ? "app-layout" : ""}>
+    {showSidebar && <Sidebar />}
+  </div>
+
   return (
     <>
       <Navbar
@@ -85,60 +101,98 @@ function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
       />
-      {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
-      <Routes>
-      <Route 
-      path="/choose-plan" 
-      element={<ChoosePlan subscriptionStatus={subscriptionStatus} />} />
-        <Route
-          path="/book/:id"
-          element={
-            <BookDetails 
-            user={user} 
-            onOpenAuth={() => setIsAuthOpen(true)} 
-              subscriptionStatus={subscriptionStatus}
-            />
-          }
-        />
 
-        <Route 
-        path="/player/:id" 
-        element={
-        authLoading ? (
-          <p>Checking authentication...</p>
-          ) :  user ? (
-            <Player subscriptionStatus={subscriptionStatus}/>
-          ) : (
-            <Navigate to="/" replace />
-          )} 
-          />
+      {isAuthOpen && (
+        <AuthModal onClose={() => setIsAuthOpen(false)} />
+      )}
 
-        <Route
-          path="/"
-          element={
-            <>
-              <Landing onOpenAuth={() => setIsAuthOpen(true)} />
-              <Features />
-              <Reviews />
-              <Numbers />
-              <Footer />
-            </>
-          }
-        />
+      <div className={showSidebar ? "app-layout" : ""}>
+        {showSidebar && <Sidebar />}
 
-        <Route
-          path="/for-you"
+        <div className={showSidebar ? "app-layout__content" : ""}>
+          <Routes>
+          <Route
+          path="/search"
           element={
             authLoading ? (
               <p>Checking authentication...</p>
             ) : user ? (
-              <ForYou />
+              <Search />
             ) : (
               <Navigate to="/" replace />
             )
           }
-        />
-      </Routes>
+          />
+            <Route
+              path="/settings"
+              element={
+                <Settings
+                  user={user}
+                  subscriptionStatus={subscriptionStatus}
+                  onOpenAuth={() => setIsAuthOpen(true)}
+                />
+              }
+            />
+
+            <Route
+              path="/choose-plan"
+              element={
+                <ChoosePlan subscriptionStatus={subscriptionStatus} />
+              }
+            />
+
+            <Route
+              path="/book/:id"
+              element={
+                <BookDetails
+                  user={user}
+                  onOpenAuth={() => setIsAuthOpen(true)}
+                  subscriptionStatus={subscriptionStatus}
+                />
+              }
+            />
+
+            <Route
+              path="/player/:id"
+              element={
+                authLoading ? (
+                  <p>Checking authentication...</p>
+                ) : user ? (
+                  <Player subscriptionStatus={subscriptionStatus} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+
+            <Route
+              path="/"
+              element={
+                <>
+                  <Landing onOpenAuth={() => setIsAuthOpen(true)} />
+                  <Features />
+                  <Reviews />
+                  <Numbers />
+                  <Footer />
+                </>
+              }
+            />
+
+            <Route
+              path="/for-you"
+              element={
+                authLoading ? (
+                  <p>Checking authentication...</p>
+                ) : user ? (
+                  <ForYou />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+          </Routes>
+        </div>
+      </div>
     </>
   );
 }
