@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { useParams, Navigate } from "react-router";
 import { useEffect, useState, useRef } from "react";
 
 function formatTime(seconds) {
@@ -9,7 +9,7 @@ function formatTime(seconds) {
   return `${minutes}:${remainingSeconds}`;
 }
 
-function Player() {
+function Player({ subscriptionStatus }) {
   const { id } = useParams();
   const [book, setBook] = useState(null);
   const audioRef = useRef(null);
@@ -58,6 +58,16 @@ function Player() {
         console.error("Player fetch failed:", error);
       });
   }, [id]);
+
+  if (book?.subscriptionRequired) {
+    if (subscriptionStatus === "loading") {
+      return <p>Checking subscription...</p>;
+    }
+
+    if (subscriptionStatus !== "active") {
+      return <Navigate to="/choose-plan" replace />;
+    }
+  }
 
   return (
     <main>

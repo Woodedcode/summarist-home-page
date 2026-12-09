@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function ChoosePlan() {
+function ChoosePlan({subscriptionStatus}) {
   const [selectedPlan, setSelectedPlan] = useState("yearly");
   const [continuedPlan, setContinuedPlan] = useState(null);
 
@@ -8,6 +8,7 @@ function ChoosePlan() {
     <>
       <main className="choose-plan">
         <h1>Choose Your Plan</h1>
+        <p>Account status: {subscriptionStatus}</p>
         <p>Unlock unlimited access to books and audio summaries.</p>
 
         <div className="choose-plan__options">

@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 
-function BookDetails(user, onOpenAuth) {
+function BookDetails(user, onOpenAuth, subscriptionStatus) {
   const { id } = useParams();
   const [book, setBook] = useState(null);
 
@@ -12,7 +12,7 @@ function BookDetails(user, onOpenAuth) {
       onOpenAuth();
       return;
     }
-    if (book?.subscriptionRequired && !isPremiumUser) {
+    if (book?.subscriptionRequired && subscriptionStatus !== "active") {
       navigate("/choose-plan");
       return
     }

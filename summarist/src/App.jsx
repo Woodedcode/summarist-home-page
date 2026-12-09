@@ -13,11 +13,14 @@ import ForYou from "./pages/ForYou";
 import BookDetails from "./pages/BookDetails";
 import Player from "./pages/Player";
 import ChoosePlan from "./pages/ChoosePlan"
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "./firebase";
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [subscriptionStatus, setSubscriptionStatus] = useState("loading");
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -27,6 +30,45 @@ function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      setSubscriptionStatus("signed-out");
+      return
+    }
+
+    let cancelled = false;
+
+    async function loadSubscription() {
+      setSubscriptionStatus("loading");
+
+      try {
+        const userRef = doc(db, "users", user.uid);
+        const snapshot = await getDoc(userRef);
+
+        if (!cancelled) {
+          setSubscriptionStatus(
+            snapshot.exists()
+            ? snapshot.data().subscriptionStatus ?? "free" : "free"
+          );
+        }
+      } catch (error) {
+        console.error("Failed to load subscription:", error);
+
+        if (!cancelled) {
+          setSubscriptionStatus("error");
+        }
+      }
+    }
+
+    loadSubscription();
+
+    return() => {
+      cancelled = true;
+    }
+  }, [user, authLoading]);
 
   async function handleLogout() {
     try {
@@ -45,11 +87,17 @@ function App() {
       />
       {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
       <Routes>
-      <Route path="/choose-plan" element={<ChoosePlan />} />
+      <Route 
+      path="/choose-plan" 
+      element={<ChoosePlan subscriptionStatus={subscriptionStatus} />} />
         <Route
           path="/book/:id"
           element={
-            <BookDetails user={user} onOpenAuth={() => setIsAuthOpen(true)} />
+            <BookDetails 
+            user={user} 
+            onOpenAuth={() => setIsAuthOpen(true)} 
+              subscriptionStatus={subscriptionStatus}
+            />
           }
         />
 
@@ -59,7 +107,7 @@ function App() {
         authLoading ? (
           <p>Checking authentication...</p>
           ) :  user ? (
-            <Player />
+            <Player subscriptionStatus={subscriptionStatus}/>
           ) : (
             <Navigate to="/" replace />
           )} 
