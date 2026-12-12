@@ -1,7 +1,19 @@
+
 import Stripe from "stripe";
+import {
+  initializeApp,
+  getApps,
+  applicationDefault,
+} from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+
+if (getApps().length === 0) {
+  initializeApp({
+    credential: applicationDefault(),
+  });
+}
 
 export default async function handler(req, res) {
-  // Only accept POST requests
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "Method not allowed",
@@ -13,7 +25,7 @@ export default async function handler(req, res) {
 
   if (!secretKey || !webhookSecret) {
     return res.status(500).json({
-      error: "Stripe webhook is not configured",
+      error: "Webhook configuration is missing",
     });
   }
 
@@ -25,10 +37,11 @@ export default async function handler(req, res) {
     });
   }
 
-  try {
-    const stripe = new Stripe(secretKey);
+  const stripe = new Stripe(secretKey);
 
-    // Stripe requires the original, unmodified request body
+  let event;
+
+  try {
     const chunks = [];
 
     for await (const chunk of req) {
@@ -37,23 +50,78 @@ export default async function handler(req, res) {
 
     const rawBody = Buffer.concat(chunks);
 
-    // Verify that the message actually came from Stripe
-    const event = stripe.webhooks.constructEvent(
+    event = stripe.webhooks.constructEvent(
       rawBody,
       signature,
       webhookSecret
     );
+  } catch (error) {
+    console.error("Invalid webhook signature:", error.message);
 
-    console.log("Verified Stripe event:", event.type);
+    return res.status(400).json({
+      error: "Webhook verification failed",
+    });
+  }
+
+  try {
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      const uid = session.client_reference_id;
+
+      const subscriptionId =
+        typeof session.subscription === "string"
+          ? session.subscription
+          : session.subscription?.id;
+
+      if (
+        session.mode === "subscription" &&
+        uid &&
+        subscriptionId
+      ) {
+        const subscription =
+          await stripe.subscriptions.retrieve(subscriptionId);
+
+        const validUser =
+          subscription.metadata?.firebaseUid === uid;
+
+        const validPrice =
+          subscription.items.data.some((item) =>
+            [
+              process.env.STRIPE_MONTHLY_PRICE_ID,
+              process.env.STRIPE_YEARLY_PRICE_ID,
+            ].includes(item.price.id)
+          );
+
+        const hasAccess =
+          subscription.status === "active" ||
+          subscription.status === "trialing";
+
+        if (validUser && validPrice && hasAccess) {
+          await getFirestore()
+            .collection("users")
+            .doc(uid)
+            .set(
+              {
+                subscriptionStatus: "premium",
+                stripeSubscriptionId: subscription.id,
+                stripeStatus: subscription.status,
+              },
+              { merge: true }
+            );
+
+          console.log("Premium activated for verified subscription");
+        }
+      }
+    }
 
     return res.status(200).json({
       received: true,
     });
   } catch (error) {
-    console.error("Webhook verification failed:", error.message);
+    console.error("Webhook processing failed:", error.message);
 
-    return res.status(400).json({
-      error: "Webhook verification failed",
+    return res.status(500).json({
+      error: "Webhook processing failed",
     });
   }
 }
