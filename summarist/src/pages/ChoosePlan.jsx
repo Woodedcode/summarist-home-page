@@ -1,9 +1,59 @@
 import { useState } from "react";
+import { auth } from "../firebase";
 
 function ChoosePlan({ subscriptionStatus }) {
   const [selectedPlan, setSelectedPlan] = useState("yearly");
-  const [continuedPlan, setContinuedPlan] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   const [openFaq, setOpenFaq] = useState(null);
+
+  async function handleCheckout() {
+    const user = auth.currentUser;
+
+    if (!user) {
+      setCheckoutError("Please log in before subscribing.");
+      return;
+    }
+
+    if (user.isAnonymous) {
+      setCheckoutError("Please create an account before subscribing.");
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError("");
+
+    try {
+      const token = await user.getIdToken();
+
+      const response = await fetch("/api/create-checkout-session", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          plan: selectedPlan,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Checkout failed");
+      }
+
+      if (!data.url) {
+        throw new Error("Checkout URL was not returned");
+      }
+
+      window.location.assign(data.url);
+    } catch (error) {
+      console.error("Checkout error:", error);
+      setCheckoutError(error.message);
+      setCheckoutLoading(false);
+    }
+  }
 
   return (
     <>
@@ -34,18 +84,15 @@ function ChoosePlan({ subscriptionStatus }) {
         <button
           type="button"
           className="choose-plan__continue"
-          onClick={() => setContinuedPlan(selectedPlan)}
+          onClick={handleCheckout}
+          disabled={checkoutLoading}
         >
           Continue with {selectedPlan === "monthly" ? "Monthly" : "Annual"}
         </button>
 
-        {continuedPlan && (
-          <p role="status">
-            You selected the{" "}
-            {continuedPlan === "monthly" ? "Monthly" : "Annual"} plan. Checkout
-            is not connected yet.
-          </p>
-        )}
+        {checkoutError && (
+  <p role="alert">{checkoutError}</p>
+)}
 
         <section className="choose-plan__faq">
           <h2>Frequently Asked Questions</h2>
