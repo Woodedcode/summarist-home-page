@@ -12,7 +12,7 @@ function BookDetails(user, onOpenAuth, subscriptionStatus) {
       onOpenAuth();
       return;
     }
-    if (book?.subscriptionRequired && subscriptionStatus !== "active") {
+    if (book?.subscriptionRequired && subscriptionStatus !== "premium") {
       navigate("/choose-plan");
       return
     }

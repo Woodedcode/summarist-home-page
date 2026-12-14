@@ -59,14 +59,12 @@ function Player({ subscriptionStatus }) {
       });
   }, [id]);
 
-  if (book?.subscriptionRequired) {
-    if (subscriptionStatus === "loading") {
-      return <p>Checking subscription...</p>;
-    }
+  if (subscriptionStatus === "loading") {
+    return <p>Checking subscription...</p>;
+  }
 
-    if (subscriptionStatus !== "active") {
-      return <Navigate to="/choose-plan" replace />;
-    }
+  if (subscriptionStatus !== "premium") {
+    return <Navigate to="/choose-plan" replace />;
   }
 
   return (
