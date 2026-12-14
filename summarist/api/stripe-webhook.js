@@ -36,6 +36,11 @@ export default async function handler(req, res) {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
+  console.log("Stripe environment check:", {
+  secretKeyPresent: Boolean(secretKey),
+  webhookSecretPresent: Boolean(webhookSecret),
+});
+
   if (!secretKey || !webhookSecret) {
     return res.status(500).json({
       error: "Webhook configuration is missing",
@@ -112,13 +117,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ received: true });
     }
 
-    // Retrieve the CURRENT subscription from Stripe.
     const subscription =
       await stripe.subscriptions.retrieve(subscriptionId);
 
     const uid = subscription.metadata?.firebaseUid;
 
-    // Make sure the subscription belongs to the expected user.
     if (!uid || (checkoutUid && checkoutUid !== uid)) {
       console.warn("Subscription user verification failed");
       return res.status(200).json({ received: true });
