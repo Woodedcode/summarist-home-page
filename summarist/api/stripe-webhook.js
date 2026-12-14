@@ -36,11 +36,6 @@ export default async function handler(req, res) {
   const secretKey = process.env.SUMMARIST_STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  console.log("Stripe environment check:", {
-  secretKeyPresent: Boolean(secretKey),
-  webhookSecretPresent: Boolean(webhookSecret),
-});
-
   if (!secretKey || !webhookSecret) {
     return res.status(500).json({
       error: "Webhook configuration is missing",
