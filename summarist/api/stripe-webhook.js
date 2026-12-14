@@ -1,17 +1,25 @@
-
 import Stripe from "stripe";
 import {
   initializeApp,
   getApps,
   applicationDefault,
 } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import {
+  getFirestore,
+  FieldValue,
+} from "firebase-admin/firestore";
 
 if (getApps().length === 0) {
   initializeApp({
     credential: applicationDefault(),
   });
 }
+
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -38,7 +46,6 @@ export default async function handler(req, res) {
   }
 
   const stripe = new Stripe(secretKey);
-
   let event;
 
   try {
@@ -64,59 +71,129 @@ export default async function handler(req, res) {
   }
 
   try {
+    let subscriptionId;
+    let checkoutUid = null;
+
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
-      const uid = session.client_reference_id;
 
-      const subscriptionId =
+      if (
+        session.mode !== "subscription" ||
+        session.status !== "complete"
+      ) {
+        return res.status(200).json({ received: true });
+      }
+
+      checkoutUid = session.client_reference_id;
+
+      subscriptionId =
         typeof session.subscription === "string"
           ? session.subscription
           : session.subscription?.id;
-
-      if (
-        session.mode === "subscription" &&
-        uid &&
-        subscriptionId
-      ) {
-        const subscription =
-          await stripe.subscriptions.retrieve(subscriptionId);
-
-        const validUser =
-          subscription.metadata?.firebaseUid === uid;
-
-        const validPrice =
-          subscription.items.data.some((item) =>
-            [
-              process.env.STRIPE_MONTHLY_PRICE_ID,
-              process.env.STRIPE_YEARLY_PRICE_ID,
-            ].includes(item.price.id)
-          );
-
-        const hasAccess =
-          subscription.status === "active" ||
-          subscription.status === "trialing";
-
-        if (validUser && validPrice && hasAccess) {
-          await getFirestore()
-            .collection("users")
-            .doc(uid)
-            .set(
-              {
-                subscriptionStatus: "premium",
-                stripeSubscriptionId: subscription.id,
-                stripeStatus: subscription.status,
-              },
-              { merge: true }
-            );
-
-          console.log("Premium activated for verified subscription");
-        }
-      }
+    } else if (
+      [
+        "customer.subscription.created",
+        "customer.subscription.updated",
+        "customer.subscription.deleted",
+      ].includes(event.type)
+    ) {
+      subscriptionId = event.data.object.id;
+    } else {
+      return res.status(200).json({ received: true });
     }
 
-    return res.status(200).json({
-      received: true,
+    if (!subscriptionId) {
+      console.warn("No subscription ID in event:", event.type);
+      return res.status(200).json({ received: true });
+    }
+
+    // Retrieve the CURRENT subscription from Stripe.
+    const subscription =
+      await stripe.subscriptions.retrieve(subscriptionId);
+
+    const uid = subscription.metadata?.firebaseUid;
+
+    // Make sure the subscription belongs to the expected user.
+    if (!uid || (checkoutUid && checkoutUid !== uid)) {
+      console.warn("Subscription user verification failed");
+      return res.status(200).json({ received: true });
+    }
+
+    const allowedPrices = [
+      process.env.STRIPE_MONTHLY_PRICE_ID,
+      process.env.STRIPE_YEARLY_PRICE_ID,
+    ].filter(Boolean);
+
+    if (allowedPrices.length !== 2) {
+      throw new Error("Stripe subscription prices not configured");
+    }
+
+    const validPrice = subscription.items.data.some((item) =>
+      allowedPrices.includes(item.price.id)
+    );
+
+    if (!validPrice) {
+      console.warn("Subscription price not recognized");
+      return res.status(200).json({ received: true });
+    }
+
+    const hasAccess = ["active", "trialing"].includes(
+      subscription.status
+    );
+
+    const userRef = getFirestore().collection("users").doc(uid);
+
+    let updated = false;
+
+    await getFirestore().runTransaction(async (transaction) => {
+      const userDoc = await transaction.get(userRef);
+
+      if (!userDoc.exists) {
+        throw new Error("Firebase user document does not exist");
+      }
+
+      const previousId = userDoc.get("stripeSubscriptionId");
+      const previousCreated = userDoc.get(
+        "stripeSubscriptionCreated"
+      );
+
+      if (previousId && previousId !== subscription.id) {
+        if (
+          !hasAccess ||
+          (typeof previousCreated === "number" &&
+            subscription.created <= previousCreated)
+        ) {
+          console.log("Skipped older subscription event");
+          return;
+        }
+      }
+
+      transaction.set(
+        userRef,
+        {
+          subscriptionStatus: hasAccess ? "premium" : "free",
+          stripeSubscriptionId: subscription.id,
+          stripeSubscriptionCreated: subscription.created,
+          stripeStatus: subscription.status,
+          stripeCancelAtPeriodEnd: Boolean(
+            subscription.cancel_at_period_end
+          ),
+          subscriptionSyncedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      updated = true;
     });
+
+    if (updated) {
+      console.log(
+        "Firebase subscription synced:",
+        subscription.status
+      );
+    }
+
+    return res.status(200).json({ received: true });
   } catch (error) {
     console.error("Webhook processing failed:", error.message);
 
