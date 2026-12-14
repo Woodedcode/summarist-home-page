@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const secretKey = process.env.SUMMARIST_STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   console.log("Stripe environment check:", {
