@@ -62,8 +62,8 @@ function App() {
         if (!cancelled) {
           setSubscriptionStatus(
             snapshot.exists()
-              ? snapshot.data().subscriptionStatus ?? "free"
-              : "free"
+              ? (snapshot.data().subscriptionStatus ?? "free")
+              : "free",
           );
         }
       } catch (error) {
@@ -90,10 +90,6 @@ function App() {
     }
   }
 
-  <div className={showSidebar ? "app-layout" : ""}>
-    {showSidebar && <Sidebar />}
-  </div>
-
   return (
     <>
       <Navbar
@@ -102,27 +98,25 @@ function App() {
         onLogout={handleLogout}
       />
 
-      {isAuthOpen && (
-        <AuthModal onClose={() => setIsAuthOpen(false)} />
-      )}
+      {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
 
       <div className={showSidebar ? "app-layout" : ""}>
-        {showSidebar && <Sidebar />}
+        {showSidebar && <Sidebar subscriptionStatus={subscriptionStatus} />}
 
         <div className={showSidebar ? "app-layout__content" : ""}>
           <Routes>
-          <Route
-          path="/search"
-          element={
-            authLoading ? (
-              <p>Checking authentication...</p>
-            ) : user ? (
-              <Search />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
-          />
+            <Route
+              path="/search"
+              element={
+                authLoading ? (
+                  <p>Checking authentication...</p>
+                ) : user ? (
+                  <Search />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
             <Route
               path="/settings"
               element={
@@ -136,9 +130,7 @@ function App() {
 
             <Route
               path="/choose-plan"
-              element={
-                <ChoosePlan subscriptionStatus={subscriptionStatus} />
-              }
+              element={<ChoosePlan subscriptionStatus={subscriptionStatus} />}
             />
 
             <Route

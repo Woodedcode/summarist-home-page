@@ -1,6 +1,8 @@
 import { NavLink } from "react-router";
 
-function Sidebar() {
+function Sidebar({ subscriptionStatus }) {
+  const isPremium = subscriptionStatus === "premium";
+
   return (
     <aside className="sidebar">
       <nav className="sidebar__nav">
@@ -16,8 +18,11 @@ function Sidebar() {
           Settings
         </NavLink>
 
-        <NavLink to="/choose-plan" className="sidebar__link">
-          Upgrade to Premium
+        <NavLink
+          to={isPremium ? "/settings" : "/choose-plan"}
+          className="sidebar__link"
+        >
+          {isPremium ? "My Subscription" : "Upgrade to Premium"}
         </NavLink>
       </nav>
     </aside>
