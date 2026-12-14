@@ -3,6 +3,7 @@ import {
   initializeApp,
   getApps,
   applicationDefault,
+  cert
 } from "firebase-admin/app";
 import {
   getFirestore,
@@ -10,8 +11,12 @@ import {
 } from "firebase-admin/firestore";
 
 if (getApps().length === 0) {
+  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+
   initializeApp({
-    credential: applicationDefault(),
+    credential: serviceAccount
+      ? cert(JSON.parse(serviceAccount))
+      : applicationDefault(),
   });
 }
 
